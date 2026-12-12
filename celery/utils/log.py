@@ -260,8 +260,7 @@ def ensure_process_aware_logger(force=False):
     """Make sure process name is recorded when loggers are used."""
     global _process_aware
     if force or not _process_aware:
-        logging._acquireLock()
-        try:
+        with logging._lock:
             _process_aware = True
             Logger = logging.getLoggerClass()
             if getattr(Logger, '_process_aware', False):  # pragma: no cover
@@ -281,8 +280,6 @@ def ensure_process_aware_logger(force=False):
                         return
                     return Logger.log(self, *args, **kwargs)
             logging.setLoggerClass(ProcessAwareLogger)
-        finally:
-            logging._releaseLock()
 
 
 def get_multiprocessing_logger():
