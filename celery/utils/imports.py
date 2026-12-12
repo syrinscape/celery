@@ -8,7 +8,7 @@
 """
 from __future__ import absolute_import
 
-import imp as _imp
+from importlib.machinery import PathFinder
 import importlib
 import os
 import sys
@@ -70,22 +70,21 @@ def cwd_in_path():
 
 
 def find_module(module, path=None, imp=None):
-    """Version of :func:`imp.find_module` supporting dots."""
+    """Locate a module without executing its final component."""
     if imp is None:
         imp = importlib.import_module
     with cwd_in_path():
-        if '.' in module:
-            last = None
-            parts = module.split('.')
-            for i, part in enumerate(parts[:-1]):
-                mpart = imp('.'.join(parts[:i + 1]))
-                try:
-                    path = mpart.__path__
-                except AttributeError:
-                    raise NotAPackage(module)
-                last = _imp.find_module(parts[i + 1], path)
-            return last
-        return _imp.find_module(module)
+        parent, _, name = module.rpartition('.')
+        if parent:
+            package = imp(parent)
+            try:
+                path = package.__path__
+            except AttributeError:
+                raise NotAPackage(module)
+        spec = PathFinder.find_spec(name, path)
+        if spec is None:
+            raise ImportError(module)
+        return spec
 
 
 def import_from_cwd(module, imp=None, package=None):

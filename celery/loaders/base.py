@@ -9,7 +9,6 @@
 from __future__ import absolute_import
 
 import anyjson
-import imp as _imp
 import importlib
 import os
 import re
@@ -292,7 +291,7 @@ def find_related_module(package, related_name):
         return
 
     try:
-        _imp.find_module(related_name, pkg_path)
+        find_module(related_name, pkg_path)
     except ImportError:
         return
 
